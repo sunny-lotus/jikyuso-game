@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>走って 新宿へ！</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<script>/* 字は あとから 読みこむ。字の サーバーが おそくても、中身は 先に 出る（白い 画面で またせない） */ {const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&display=swap';document.head.append(l)}</script>
 <style>
 :root{--paper:#fbf7f0;--ink:#2b2118;--main:#d9562b;--pale:#f6dccb;--line:2px solid var(--ink)}
 *{box-sizing:border-box;margin:0}
@@ -40,6 +40,8 @@ svg text{font-family:"Klee One",serif;font-weight:600;fill:var(--ink);text-ancho
 .step{display:flex;justify-content:center;align-items:center;gap:24px;margin:24px 0}
 .step button{width:72px;height:72px;font-size:28px;padding:0}
 .step .big{min-width:96px}
+.step .ten{font-size:20px;white-space:nowrap}
+@media(max-width:700px){.step{gap:8px}.step button{width:48px;height:56px}.step .ten{font-size:16px}.step .big{min-width:72px}}
 .row{display:flex;justify-content:center;gap:16px;margin-top:16px;flex-wrap:wrap}
 #warn{width:100%;font-size:16px}
 ruby{white-space:nowrap}
@@ -62,24 +64,27 @@ ruby{ruby-align:center}
 .st{cursor:pointer;outline:none}
 .st:hover .k,.st:focus-visible .k{fill:var(--pale);stroke-width:5}
 #hint{font-size:16px}
+#goals{font-size:20px}#goals:empty{display:none}
 @media(max-width:700px){
  header,footer{padding:8px 16px}
- h1,#next,#now{font-size:20px}
+ h1,#next,#now{font-size:20px}#goals{font-size:16px}
  #next{width:100%} footer button{flex:1}
  .card{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#qg{font-weight:700}
 </style>
 </head>
 <body>
-<header><h1 id="title" aria-label="走って 新宿へ！"></h1><div id="hint">駅を おすと、 まちの ことが わかるよ</div><div class="big" id="now">走ったのは <b id="total">0</b>周</div></header>
+<header><h1 id="title" aria-label="走って 新宿へ！"></h1><div id="hint">駅を おすと、 まちの ことが わかるよ</div><div class="big" id="now">走ったのは <b id="total">0</b>周</div><div id="goals"></div></header>
 <main id="map"></main>
 <footer><div class="big" id="next"></div><button id="fix">数を なおす</button><button id="open" class="go">走った 周を 入れる</button>
 <div id="warn" hidden>この画面では、 周の数を おぼえておけません。 つぎは 「数を なおす」で、 カードの 周の数を 入れてね。</div></footer>
 
 <div id="ask" class="cover" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="qh">
  <h2 id="qh"></h2><p id="qp"></p>
- <div class="step"><button id="minus" aria-label="1へらす">−</button><div class="big" aria-live="polite"><b id="num">0</b>周</div><button id="plus" aria-label="1ふやす">＋</button></div>
+ <div class="step"><button id="m10" class="ten" aria-label="10へらす">−10</button><button id="minus" aria-label="1へらす">−</button><div class="big" aria-live="polite"><b id="num">0</b>周</div><button id="plus" aria-label="1ふやす">＋</button><button id="p10" class="ten" aria-label="10ふやす">＋10</button></div>
+ <p id="qg" aria-live="polite"></p>
  <div class="row"><button id="close">やめる</button><button id="go" class="go"></button></div>
 </div></div>
 <div id="info" class="cover" hidden><div class="card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sh">
@@ -89,7 +94,7 @@ ruby{ruby-align:center}
  <div class="row"><button id="sclose">とじる</button><a id="slink" target="_blank" rel="noopener">西武鉄道の ページへ</a></div>
 </div></div>
 <div id="arrive" class="cover" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="ah">
- <img id="aimg" alt="よろこぶ はなまらいおん"><h2 id="ah"></h2><p id="ap"></p><div class="row"><button id="ok" class="go">やったー！</button></div>
+ <img id="aimg" alt="よろこぶ はなまらいおん"><h2 id="ah"></h2><p id="ap"></p><div class="row"><button id="see">この まちを 見る</button><button id="ok" class="go">やったー！</button></div>
 </div></div>
 
 <script>
@@ -148,7 +153,7 @@ function build(){
  P=ST.map((_,i)=>xy(i));
  const D=[];for(let i=0;i<N;i++){const[a,b,r]=P[i],[c,d,q]=P[i+1],g=r%2?-1:1,k=g*128;D.push(r===q?`M${a} ${b}H${c}`:tall?`M${a} ${b}H${a+g*46}q${g*18} 0 ${g*18} 18V${d-18}q0 18 ${-g*18} 18H${c}`:`M${a} ${b}C${a+k} ${b} ${c+k} ${d} ${c} ${d}`)}
  const line=s=>D.map(d=>`<path d="${d}" fill="none" style="${s}"/>`).join('');
- let s=line('stroke:var(--ink);stroke-width:14;stroke-linecap:round')+line('stroke:#fff;stroke-width:9;stroke-dasharray:14 14')+D.map(d=>`<path class="done" d="${d}" fill="none" style="stroke:var(--main);stroke-width:9"/>`).join('');
+ let s=line('stroke:var(--ink);stroke-width:14;stroke-linecap:round')+line('stroke:#fff;stroke-width:9;stroke-dasharray:14 14')+D.map(d=>`<path class="past" d="${d}" fill="none" style="stroke:var(--pale);stroke-width:9"/>`).join('')+D.map(d=>`<path class="done" d="${d}" fill="none" style="stroke:var(--main);stroke-width:9"/>`).join('');
  const[gx,gy]=xy(ST.length),k=tall?.8:1.1;
  s+=`<g transform="translate(${gx-60*k} ${gy+50-118*k}) scale(${k})">${CITY}</g>`;
  P.forEach(([x,y],i)=>{const e=i===0||i===N;
@@ -159,35 +164,40 @@ function build(){
  draw();follow();
 }
 function draw(){
- const p=place(pos),i=Math.min(N-1,Math.floor(p)),t=p-i,home=back(pos),far=pos>=N?N:p;
- segs.forEach((s,j)=>{const q=Math.max(0,Math.min(1,far-j));s.e.style.strokeDasharray=`${s.l*q} ${s.l+9}`;s.e.style.visibility=q?'':'hidden'});
- document.querySelectorAll('.dot').forEach((d,j)=>d.style.visibility=j<=far?'':'hidden');
+ const p=place(pos),i=Math.min(N-1,Math.floor(p)),t=p-i,home=back(pos);
+ // こい色＝いまの たび（行き か 帰り）で 走った 所。うすい色＝前の たびで 走った 所。はしの 駅に 着いた ときは、着いた たびの 色の まま
+ const edge=pos>0&&pos%N===0,ret=edge?!home:home,old=pos>N;
+ segs.forEach((s,j)=>{const q=Math.max(0,Math.min(1,ret?j+1-p:p-j));s.e.style.strokeDasharray=ret?`0 ${s.l*(1-q)} ${s.l*q+1} ${s.l+9}`:`${s.l*q} ${s.l+9}`;s.e.style.visibility=q?'':'hidden'});
+ document.querySelectorAll('.past').forEach(e=>e.style.visibility=old?'':'hidden');
+ document.querySelectorAll('.dot').forEach((d,j)=>{const now=ret?j>=p:j<=p;d.style.visibility=now||old?'':'hidden';d.style.fill=now?'':'var(--pale)'});
  const c=segs[i].e.getPointAtLength(segs[i].l*t),row=P[t<.5?i:i+1][2];
  $('piece').setAttribute('transform',`translate(${c.x} ${c.y})${(row%2===1)!==home?' scale(-1 1)':''}`);
  const n=Math.floor(pos);$('total').textContent=n;
  const q=place(n),h=back(n),end=h?q:N-q;
- $('next').textContent=`いまは ${ST[q][0]}。 ${h?'拝島':'西武新宿'}まで あと ${end}駅`;
+ const g=Math.floor((n+N)/(2*N));$('goals').textContent=g?`新宿に ${g}回 着いたよ`:'';
+ $('next').textContent=`いまは ${ST[q][0]}${h&&q&&q<N?'（帰り道）':''}。 ${h?'拝島':'西武新宿'}まで あと ${end}駅`;
 }
 function follow(){const m=$('map');if(m.className){const i=Math.round(place(pos));m.scrollTop=P[i][1]*m.clientWidth/375-m.clientHeight/2}}
 const ruby=i=>`<ruby>${ST[i][0]}<rt>${ST[i][1]}</rt></ruby>`;
 function runTo(to){return new Promise(r=>{if(calm){pos=to;draw();follow();return r()}let last;const v=Math.max(1.5,(to-pos)/8);document.body.classList.add('run');
  (function f(n){if(last)pos=Math.min(to,pos+Math.max(0,Math.min(100,n-last))/1000*v);last=n;draw();follow();if(pos<to)requestAnimationFrame(f);else{document.body.classList.remove('run');r()}})(performance.now())})}
-function lock(b){busy=b;$('open').disabled=$('fix').disabled=b}
+function lock(b){busy=b;$('fix').disabled=b;$('open').disabled=b||total>=MAX}
 async function advance(n){
  if(busy||!n)return;lock(true);const from=total;total=clamp(total+n);save();await runTo(total);
- const goal=from<N&&total>=N,q=place(total),j=from<3&&total>=3;
- $('aimg').src=goal?IMG.goal:IMG.yay;
- $('ah').innerHTML=goal?`${ruby(N)}まで 走りきった！`:`${ruby(q)}に とうちゃく！`;
- $('ap').textContent=goal?(total>N?`いまは おりかえして ${ST[q][0]}に いるよ。`:'ここからは、 拝島へ おりかえすよ。'):j?'社会科で 学んだ 玉川上水の 駅も 通ったね！':`今日の ${total-from}周で、 ${total-from}駅 すすんだよ。`;
+ const goal=Math.floor((total+N)/(2*N))>Math.floor((from+N)/(2*N)),trip=Math.floor(total/(2*N))>Math.floor(from/(2*N)),q=place(total),j=from<3&&total>=3;
+ $('aimg').src=goal||trip?IMG.goal:IMG.yay;
+ $('ah').innerHTML=goal?`${ruby(N)}まで 走りきった！${total>=3*N?` ${Math.floor((total+N)/(2*N))}回目！`:""}`:trip?`${ruby(0)}と ${ruby(N)}を 行って もどった！`:`${ruby(q)}に とうちゃく！`;
+ $('ap').textContent=goal?(q!==N?`いまは おりかえして ${ST[q][0]}に いるよ。`:'ここからは、 拝島へ おりかえすよ。'):j?'社会科で 学んだ 玉川上水の 駅も 通ったね！':`今日の ${total-from}周で、 ${total-from}駅 すすんだよ。`;
  $('arrive').hidden=false;$('ok').focus();
 }
 function ask(m){mode=m;num=m==='fix'?total:1;$('qh').textContent=m==='fix'?'ぜんぶで 何周に なおす？':'今日は 何周 走った？';$('qp').textContent=m==='fix'?'持久走カードの 周の数と 同じに しよう。':'1周で 1駅 すすむよ。';$('go').textContent=m==='fix'?'なおす':'すすむ！';show();$('ask').hidden=false;$('plus').focus()}
-function show(){const lo=mode==='fix'?0:1,hi=mode==='fix'?MAX:Math.max(1,Math.min(30,MAX-total));num=Math.max(lo,Math.min(hi,num));$('num').textContent=num;$('minus').disabled=num<=lo;$('plus').disabled=num>=hi}
-$('plus').onclick=()=>{num++;show()};$('minus').onclick=()=>{num--;show()};
+function show(){const lo=mode==='fix'?0:1,hi=mode==='fix'?MAX:Math.max(1,Math.min(30,MAX-total));num=Math.max(lo,Math.min(hi,num));$('num').textContent=num;const g=mode==='fix'?num:total+num;$('qg').innerHTML=(mode==='fix'?'いる ところ：':'つく ところ：')+ruby(place(g));$('minus').disabled=num<=lo;$('plus').disabled=num>=hi;$('m10').hidden=$('p10').hidden=mode!=='fix';$('m10').disabled=num<=lo;$('p10').disabled=num>=hi}
+$('plus').onclick=()=>{num++;show()};$('minus').onclick=()=>{num--;show()};$('p10').onclick=()=>{num+=10;show()};$('m10').onclick=()=>{num-=10;show()};
 $('open').onclick=()=>ask('add');$('fix').onclick=()=>ask('fix');
 $('close').onclick=()=>$('ask').hidden=true;
-$('go').onclick=()=>{$('ask').hidden=true;if(mode==='add')advance(num);else{total=pos=num;save();draw();follow()}};
+$('go').onclick=()=>{$('ask').hidden=true;if(mode==='add')advance(num);else{total=pos=num;save();draw();follow();lock(false)}};
 $('ok').onclick=()=>{$('arrive').hidden=true;lock(false);$('open').focus()};
+$('see').onclick=()=>{$('arrive').hidden=true;lock(false);info(place(total))};
 let from=null;
 function info(i){if(busy)return;const[g,a,b,t]=INFO[i];from=i;$('sh').innerHTML=ruby(i);$('sn').innerHTML=kana(t[0]);$('sp').innerHTML=kana(t[1]);$('sw').textContent=t[2];$('sw').hidden=!t[2];$('s1').innerHTML=tags(a);$('s2').innerHTML=tags(b);$('s2w').hidden=!b.length;$('slink').href=`https://www.seiburailway.jp/railway/station/${g}/`;$('info').hidden=false;$('info').scrollTop=0;$('info').firstElementChild.focus()}
 $('map').onclick=e=>{const g=e.target.closest('.st');if(g)info(+g.dataset.i)};
@@ -196,7 +206,7 @@ $('sclose').onclick=()=>{$('info').hidden=true;document.querySelector(`.st[data-
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('info').hidden)$('sclose').click();if(e.key==='Escape'&&!$('ask').hidden)$('close').click()});
 [...'走って 新宿へ！'].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c===' '?'\u00a0':c;s.style.animationDelay=-i*.25+'s';$('title').append(s)});
 let rw=innerWidth;addEventListener('resize',()=>{if(rw!==innerWidth){rw=innerWidth;build()}});
-total=pos=load();save();build();
+total=pos=load();save();build();lock(false);
 </script>
 </body>
 </html>
